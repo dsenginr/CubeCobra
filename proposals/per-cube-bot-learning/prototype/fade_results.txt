@@ -1,0 +1,35 @@
+drafts 108 picks 4860
+
+Taken more often than the base model expects:
+  +2.99  Wild Mongrel
+  +2.91  Cephalid Constable
+  +2.63  Cephalid Broker
+  +2.58  Commander Eesha
+  +2.44  Battle Screech
+  +2.42  Kirtar's Wrath
+  +2.39  Cephalid Looter
+  +2.38  Glory
+  +2.28  Pianna, Nomad Captain
+  +2.15  Arrogant Wurm
+  +2.15  Wonder
+  +2.09  Werebear
+  +1.91  Squirrel Nest
+  +1.89  Narcissism
+  +1.84  Mutilate
+
+Taken less often than the base model expects:
+  -2.94  Krosan Archer
+  -2.72  Aven Flock
+  -2.66  Auramancer
+  -2.43  Reckless Charge
+  -2.37  Steamclaw
+  -2.21  Crackling Club
+  -2.06  Cabal Surgeon
+  -2.03  Refresh
+  -1.91  Seton's Desire
+  -1.88  Barbarian Bully
+  -1.87  Aven Cloudchaser
+  -1.83  Longhorn Firebeast
+  -1.81  Thermal Blast
+  -1.80  Giant Warthog
+  -1.77  Sungrass Egg
