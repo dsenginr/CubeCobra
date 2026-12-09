@@ -95,7 +95,7 @@ Optionally multiply by `n / (n + k)` (`n` = human picks learned from) so a cube 
 - Tried in the prototype (section 7):
   - separate per-card adjustments for picks 1–5, 6–10 and 11–15 (splits the data too thin);
   - per-card only (A), traits only (B), and cube-specific synergy vectors (C).
-- Possible later: C's synergy term on top of B+, if it adds enough to justify ~8 more numbers per card (being tested).
+- Tested and rejected for now: C's synergy term on top of B+ ("B+C", section 7.2). It needs 8 more numbers per card and was no more accurate than B+.
 
 ## 5. Data and storage
 
@@ -226,6 +226,18 @@ What B+ learned:
 - **Mechanics:** madness `+0.33`, threshold `+0.13`, flashback about 0. Mana value buckets were about 0.
 
 What C's synergy vectors found: real archetypes mixed with a strong color signal. Wild Mongrel's nearest cards are Basking Rootwalla and Werebear (madness and threshold), Cephalid Looter's are Cephalid Broker and Wonder, and Squirrel Nest's are Nut Collector and the Mystics. C's gain over A was within seed noise, it was sensitive to its learning rate, and most of its gain disappeared when frozen.
+
+**B+C (B+ plus C's synergy term)**, tuned the same way and averaged over 3 seeds, against B+:
+
+| | B+ | B+C |
+|---|---|---|
+| Agreement, live | 58.9% | 58.6% (58.4–58.9) |
+| Picks 1–3 / 4–8 / 9–15 | 48.8 / 48.7 / 70.6% | 49.0 / 47.8 / 70.5% |
+| Log-loss, live | 1.102 | 1.097 |
+| Agreement, frozen | 59.3% | 58.6% |
+| Rare rate, picks 9–15 (human 27.0%) | 37.1% | 34.8% |
+
+Conclusion: no meaningful gain. The trait weights already capture most of what the synergy vectors were picking up, especially color fit. The learned trait weights barely changed when the synergy term was added. With the traits present, the vectors became much less clearly organized by archetype. B+ stays the proposal.
 
 Prototype scripts:
 - `extract.py`: deck pages → drafts and card map.

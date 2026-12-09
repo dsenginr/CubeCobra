@@ -1,0 +1,44 @@
+4860 picks, 108 drafts, 299 cards; test drafts 33 (1485 picks)
+sanity: base 50.2%  A 55.5%  B+ 58.9% (B+ frozen 59.3%)  expect 50.2 / 55.5 / 58.9 (59.3)
+B+C chosen {'r': 8, 'kappa': 5.0, 'lr_v': 1.0, 'l2_v': 0.0, 'init': 0.1, 'lr_b': 0.8}: tuning log-loss 1.1859 (B+ on tuning drafts 1.1888)  [44s]
+
+| Metric (test drafts) | Human | Base | A | B+ | B+C (mean [min-max], 3 seeds) |
+|---|---|---|---|---|---|
+| Agreement, live |  | 50.2% | 55.5% | 58.9% | 58.6% [58.4%-58.9%] |
+|   picks 1-3 |  | 36.4% | 49.2% | 48.8% | 49.0% [48.8%-49.5%] |
+|   picks 4-8 |  | 39.8% | 46.7% | 48.7% | 47.8% [47.1%-48.3%] |
+|   picks 9-15 |  | 63.5% | 64.5% | 70.6% | 70.5% [70.3%-70.6%] |
+| Log-loss, live |  | 1.416 | 1.242 | 1.102 | 1.097 [1.096-1.099] |
+| Agreement, frozen |  | 50.2% | 54.6% | 59.3% | 58.6% [58.2%-59.1%] |
+| Log-loss, frozen |  | 1.416 | 1.260 | 1.130 | 1.120 [1.118-1.122] |
+| Rare rate picks 1-3 | 23.2% | 10.3% | 22.1% | 23.5% | 23.2% [22.8%-23.5%] |
+| Rare rate picks 4-8 | 21.1% | 9.4% | 24.8% | 21.7% | 21.7% [21.4%-22.0%] |
+| Rare rate picks 9-15 | 27.0% | 35.2% | 49.7% | 37.1% | 34.8% [34.0%-35.8%] |
+| Rare rate all | 23.1% | 15.2% | 29.1% | 25.6% | 25.0% [24.8%-25.2%] |
+| Rarely-seen agreement (n=23) |  | 52.2% | 47.8% | 52.2% | 55.1% [52.2%-56.5%] |
+
+theta: B+ vs B+C
+  r_U           +0.22  +0.27
+  r_R           +0.86  +0.94
+  r_U*tau       -0.48  -0.47
+  r_R*tau       -0.67  -0.64
+  colorfit      +2.06  +1.93
+  colorfit*tau  +1.59  +1.54
+  creature      +0.35  +0.33
+  inst/sorc     +0.48  +0.47
+  land          -0.26  -0.26
+  mv<=2         +0.07  +0.12
+  mv3-4         +0.13  +0.11
+  mv>=5         +0.06  +0.04
+  flashback     -0.04  +0.00
+  madness       +0.33  +0.29
+  threshold     +0.13  +0.09
+
+nearest cards by cosine of v (B+C, seed 0):
+  Wild Mongrel [G]: Second Thoughts [W] 0.99, Slippery Karst [G] 0.98, Basking Rootwalla [G] 0.97, Narcissism [G] 0.96, Werebear [G] 0.96, Deep Analysis [U] 0.96
+  Cephalid Looter [U]: Pulsating Illusion [U] 0.96, Keep Watch [U] 0.96, Centaur Chieftain [G] 0.96, Wonder [U] 0.96, Organ Grinder [B] 0.96, Mutilate [B] 0.95
+  Werebear [G]: Chastise [W] 0.99, Wild Mongrel [G] 0.96, Shelter [W] 0.95, Slippery Karst [G] 0.95, Mystic Zealot [W] 0.94, Deep Analysis [U] 0.94
+  Squirrel Nest [G]: Arrogant Wurm [G] 0.84, Mystic Zealot [W] 0.81, Gerrard's Verdict [BW] 0.81, Angelic Wall [W] 0.80, Cephalid Broker [U] 0.79, Squirrel Mob [G] 0.78
+  Battle Screech [W]: Patrol Hound [W] 0.97, Aquamoeba [U] 0.96, Grizzly Fate [G] 0.95, Savage Firecat [R] 0.94, Pianna, Nomad Captain [W] 0.94, Kirtar's Wrath [W] 0.93
+mean cosine: sharing a colour 0.123, no shared colour -0.042 (Model C without traits: 0.241 / -0.076)
+|v| median 0.83; total time 45s
