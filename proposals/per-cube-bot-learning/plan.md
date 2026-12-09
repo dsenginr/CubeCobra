@@ -29,34 +29,53 @@ Out of scope for v1: bot deckbuilding (`build()`), cube recommendations (`recomm
 | Replaying a draft to recover pack contents at each pick | `getDrafterState(draft, seat, pickNumber)` in `src/util/draftutil.ts`, already used by `export_decks.ts` and the pick breakdown |
 | Per-draft blob storage pattern | `seats/{id}.json` in `DATA_BUCKET` via `getObject`/`putObject` (`src/dynamo/models/draft.js`) |
 
-## 4. Approach: a learned per-card adjustment for each cube
+## 4. Approach: learned cube traits plus per-card adjustments (Model "B+")
 
-Keep the global model untouched. For each cube, learn one number `b[c]` per card (by oracle ID). At pick time, add it to the model's raw score:
+Keep the global model untouched. For each cube, learn two things from human picks:
+- about 15 shared **trait weights** `θ` (rarity, color fit, card type, mana value, set mechanics, and how rarity and color fit matter more or less as the pack goes on);
+- one faded **per-card adjustment** `b[c]` (by oracle ID), for cards that are outliers beyond their traits.
+
+At pick time, both are added to the model's raw score:
 
 ```
-score(c | pack, pool, cube) = z(c | pool) + w(pick) · b_cube[c]
+score(c | pack, pool, cube) = z(c | pool) + θ_cube · φ(c, pool, pick) + w(pick) · b_cube[c]
 w(pick)                     = (packSize − pickNum) / (packSize − 1)    # 1 at pick 1, 0 at the last pick
+τ(pick)                     = 1 − w(pick)                               # pick progress, 0 → 1
 p(c)                        = softmax over cards in pack of score
 ```
 
-`z` is the draft decoder's existing output (the value before the softmax). `w` fades the adjustment out over each pack. Early picks are mostly about card quality, which is what the adjustment learns. Late picks are mostly about staying in your colors, which the base model already handles well, and the prototype showed a non-fading adjustment made late picks worse (section 7).
+`z` is the draft decoder's existing output (the value before the softmax). `φ(c, pool, pick)` contains:
+
+| Feature | Meaning |
+|---|---|
+| `r_U`, `r_R` | uncommon / rare indicator (the cube's own rarity setting; common is the reference) |
+| `r_U·τ`, `r_R·τ` | the same, scaled by pick progress, so rarity can matter early but not late |
+| `f`, `f·τ` | color fit: share of the pool's colored nonland cards sharing a color with `c` |
+| creature, instant/sorcery, land | card type |
+| MV ≤2, 3–4, ≥5 | mana-value bucket (nonland cards) |
+| flashback, madness, threshold | set-mechanic tags from the card text (optional, set-dependent) |
+
+**Why each part:**
+- The **fade** `w` on `b`: per-card adjustments describe card quality, which drives early picks. A non-fading version made late picks worse (section 7).
+- The **trait weights** generalize across cards. A newly added rare starts with the cube's learned "rare" weight instead of zero, and color fit lets the cube learn how strictly drafters stay in their colors, which was the largest single effect in testing.
+
+Model "A" from earlier testing is the special case `θ = 0` (per-card adjustment only).
 
 ### 4.1 Learning rule
 
-Each human pick is a training example: *(pack contents, pool so far, card the human took)*. The loss is the standard cross-entropy of the human's pick among the pack cards. The gradient with respect to the per-card adjustments is simple:
+Each human pick is a training example: *(pack contents, pool so far, card the human took)*. The loss is the standard cross-entropy of the human's pick among the pack cards, `ℓ = −log p(humanPick)`. One gradient step per pick:
 
 ```
-for each card j in pack:
-    g_j = w(pick) · (p(j) − [j == humanPick])
-    b[j] ← b[j] − η · (g_j + λ · b[j])
-b[j] ← clamp(b[j], −B, B)
+for each card j in pack:  g_j = p(j) − [j == humanPick]
+
+θ    ← θ − η_θ · ( Σ_j g_j · φ(j, pool, pick) + λ_θ · θ )
+b[j] ← clamp( b[j] − η_b · ( w(pick) · g_j + λ_b · b[j] ),  −B, B )      for each j in pack
 ```
 
-Prototype settings: `η = 0.4`, `λ = 0`, `B = 3` (tuned on the oldest 70% of drafts only).
+Prototype settings (tuned on the oldest 70% of drafts only): `η_θ = 0.03`, `λ_θ = 0`, `η_b = 0.8`, `λ_b = 0.003`, `B = 3`.
 
-- `η`: learning rate; `λ`: L2 shrinkage toward 0, so sparse evidence doesn't swing picks wildly; `B`: cap on any single adjustment.
-- Effect: if humans keep taking card X over cards the bot preferred, X's adjustment rises and theirs fall. Because `z` still depends on the pool, color and synergy awareness from the global model is preserved. The adjustment captures how *this cube* values each card.
-- Cost per pick: one forward pass of the existing model (already done today) plus O(pack size) arithmetic.
+- `η`: learning rates; `λ`: L2 shrinkage toward 0; `B`: cap on any single per-card adjustment.
+- Cost per pick: one forward pass of the existing model (already done today), plus O(pack size × ~15) arithmetic. Storage is ~15 trait weights plus one number per card.
 
 ### 4.2 Which picks count
 
@@ -73,8 +92,10 @@ Optionally multiply by `n / (n + k)` (`n` = human picks learned from) so a cube 
 
 ### 4.4 Variants tried, and possible v2 extensions
 
-- Tried in the prototype: separate adjustments for picks 1–5, 6–10 and 11–15. This was better than no fade but worse than the single faded adjustment, because it splits already-thin data three ways.
-- Possible later: a small pool-aware term (adjustment × overlap with the pool's colors) if the faded adjustment plateaus.
+- Tried in the prototype (section 7):
+  - separate per-card adjustments for picks 1–5, 6–10 and 11–15 (splits the data too thin);
+  - per-card only (A), traits only (B), and cube-specific synergy vectors (C).
+- Possible later: C's synergy term on top of B+, if it adds enough to justify ~8 more numbers per card (being tested).
 
 ## 5. Data and storage
 
@@ -89,6 +110,7 @@ One JSON object per cube in `DATA_BUCKET`, following the existing `seats/{id}.js
   "numPicks": 4520,
   "numDrafts": 104,
   "processedDraftIds": ["..."],
+  "traitWeights": { "r_R": 0.86, "r_R*tau": -0.67, "colorfit": 2.06, "colorfit*tau": 1.59, "...": 0 },
   "adjustments": { "<oracleId>": 0.83, "<oracleId>": -1.2 },
   "stats": { "baseTop1": 0.41, "adjustedTop1": 0.58, "window": 500 }
 }
@@ -104,12 +126,13 @@ Alternative: a small DynamoDB table keyed by cube ID. S3 matches existing patter
 ## 6. Implementation steps
 
 ### Step 1: `draft()` accepts adjustments (no behavior change)
-- `src/util/ml.ts`: split `draft()` into `draftLogits(pack, pool)` (raw scores for pack cards) and `draft(pack, pool, adjustments?, alpha?)`, which applies `z + α·b` before the softmax. With no adjustments the output is identical to today.
+- `src/util/ml.ts`: split `draft()` into `draftLogits(pack, pool)` (raw scores for pack cards) and `draft(pack, pool, adjust?)`, where `adjust(oracle) → number` is added to each pack card's raw score before the softmax. With no `adjust` the output is identical to today. Keeping it a callback keeps `ml.ts` independent of how the adjustment is computed.
 - Unit tests: identical output with no or empty adjustments; a large positive adjustment flips the top pick.
 
 ### Step 2: Learning core
 - New `src/util/botLearning.ts`:
   - `extractHumanPicks(draft, filter)` → `{pack, pool, pick}[]` (native replay via `getDrafterState`; Draftmancer via `DraftmancerLog`).
+  - `cardTraits(card, pool, pick)` → `φ`, from data CubeCobra already has (cube rarity override or printing rarity, colors, mana value, type line, keywords).
   - `updateAdjustments(state, examples, hyperparams)` → new state. Pure function containing the rule in section 4.1, plus running prequential stats: before learning from each pick, record whether the base model and the adjusted model would have matched it.
   - `getAdjustments(cubeId)` / `saveAdjustments(cubeId, state)` (S3), with a short-TTL in-memory cache (about 60 s) for the inference path.
 - Unit tests on the pure update and the pick extraction, using fixture drafts.
@@ -169,9 +192,50 @@ What it learned (largest adjustments over all drafts):
 - The fade variant was chosen after comparing four variants on the test drafts. Hyperparameters were tuned on the oldest 70% only, but there is some selection effect.
 - Next: repeat on several other cubes (typical and unusual) using the public pick export, to check that it never makes things worse.
 
-Prototype scripts: `extract.py` (pages → drafts and card map), `replay.js` (port of `getDrafterState`, plus base model scores), `learn.py` / `variants.py` (learning and evaluation).
+### 7.2 Model comparison: A, B, B+ and C
 
-### 7.2 Method
+Same data, split and protocol as above (newest 33 drafts, 1,485 picks, never used for tuning). The models:
+- **A:** per-card adjustment only.
+- **B:** trait weights only.
+- **B+:** trait weights plus per-card adjustments (section 4).
+- **C:** per-card adjustment plus cube-specific synergy vectors, where each card has 8 learned numbers and scores higher when they line up with the pool's average. C is averaged over 3 random seeds.
+
+| | Base | A | B | **B+** | C |
+|---|---|---|---|---|---|
+| **Agreement, live** | 50.2% | 55.5% | 52.5% | **58.9%** | 56.1% |
+| Picks 1–3 | 36.4% | **49.2%** | 38.7% | 48.8% | 48.1% |
+| Picks 4–8 | 39.8% | 46.7% | 38.0% | **48.7%** | 46.0% |
+| Picks 9–15 | 63.5% | 64.5% | 68.8% | **70.6%** | 66.8% |
+| Log-loss, live | 1.416 | 1.242 | 1.280 | **1.102** | 1.171 |
+| **Agreement, frozen** | 50.2% | 54.6% | 52.0% | **59.3%** | 55.2% |
+| Learned numbers | 0 | ~300 | 15 | ~315 | ~2,700 |
+
+How often a rare is taken, in packs with at least one rare:
+
+| Picks | Human | Base | A | B | B+ | C |
+|---|---|---|---|---|---|---|
+| 1–3 | 23.2% | 10.3% | 22.1% | 34.2% | 23.5% | 22.8% |
+| 4–8 | 21.1% | 9.4% | 24.8% | 22.0% | 21.7% | 21.9% |
+| 9–15 | 27.0% | 35.2% | 49.7% | 32.7% | 37.1% | 37.9% |
+
+What B+ learned:
+- **Color fit:** `+2.06`, plus `+1.59 × τ`. This is the largest effect: drafters of this cube stay in their colors much more strictly than the global model expects, and more so as the pack goes on.
+- **Rare:** `+0.86`, minus `0.67 × τ`. Rares get a boost early that has mostly faded by the end of the pack.
+- **Uncommon:** `+0.22`, minus `0.48 × τ`.
+- **Card type:** instant/sorcery `+0.48`, creature `+0.35`, land `−0.26`.
+- **Mechanics:** madness `+0.33`, threshold `+0.13`, flashback about 0. Mana value buckets were about 0.
+
+What C's synergy vectors found: real archetypes mixed with a strong color signal. Wild Mongrel's nearest cards are Basking Rootwalla and Werebear (madness and threshold), Cephalid Looter's are Cephalid Broker and Wonder, and Squirrel Nest's are Nut Collector and the Mystics. C's gain over A was within seed noise, it was sensitive to its learning rate, and most of its gain disappeared when frozen.
+
+Prototype scripts:
+- `extract.py`: deck pages → drafts and card map.
+- `replay.js`: port of `getDrafterState`, plus base model scores and pools.
+- `features.py`: card traits.
+- `learn.py` / `variants.py`: Model A and its variants.
+- `modelB/`: B and B+.
+- `modelC/`: C.
+
+### 7.3 Method
 
 **Phase 0: offline prototype**, a standalone Node script using public data:
 - Model: `s3://cubecobra-public/model/` (public; same files production loads).

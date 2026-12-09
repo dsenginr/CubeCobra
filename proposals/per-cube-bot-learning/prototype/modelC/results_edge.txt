@@ -1,0 +1,9 @@
+C, tuning-drafts live log-loss (mean of 3 seeds) | test live agreement | test live log-loss
+  {'r': 8, 'kappa': 5.0, 'lr_v': 1.0, 'l2_v': 0.0, 'init': 0.3}  tune 1.2760 | test 56.1% | 1.171
+  {'r': 8, 'kappa': 5.0, 'lr_v': 1.0, 'l2_v': 0.0, 'init': 0.6}  tune 1.2845 | test 56.0% | 1.180
+  {'r': 8, 'kappa': 5.0, 'lr_v': 2.0, 'l2_v': 0.0, 'init': 0.3}  tune 1.3148 | test 52.4% | 1.254
+  {'r': 8, 'kappa': 5.0, 'lr_v': 2.0, 'l2_v': 0.0, 'init': 0.6}  tune 1.3265 | test 52.1% | 1.257
+  {'r': 16, 'kappa': 5.0, 'lr_v': 1.0, 'l2_v': 0.0, 'init': 0.3}  tune 1.2664 | test 56.1% | 1.168
+  {'r': 16, 'kappa': 5.0, 'lr_v': 1.0, 'l2_v': 0.0, 'init': 0.6}  tune 1.2792 | test 55.5% | 1.180
+  {'r': 16, 'kappa': 5.0, 'lr_v': 2.0, 'l2_v': 0.0, 'init': 0.3}  tune 1.3238 | test 51.9% | 1.280
+  {'r': 16, 'kappa': 5.0, 'lr_v': 2.0, 'l2_v': 0.0, 'init': 0.6}  tune 1.3544 | test 51.2% | 1.306

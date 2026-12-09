@@ -125,6 +125,7 @@ const multiHot = (indices) => {
         z: pack.map((o) => logits[bi][oracleToIndex[o]]),
         pick: oracleOf(e.selection),
         poolSize: e.pool.length,
+        pool: e.pool.map(oracleOf).filter((o) => o && oracleToIndex[o] !== undefined),
       });
     });
     process.stdout.write(`\rdraft ${di + 1}/${drafts.length}, examples ${out.length}`);

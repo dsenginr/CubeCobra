@@ -1,0 +1,28 @@
+4860 picks, 108 drafts, 299 cards; tuning drafts 75, test drafts 33 (1485 picks); rarely-seen test picks: 23
+sanity: base live 50.2%  A live 55.5%  A frozen 54.6%  (expect 50.2 / 55.5 / 54.6)
+Conly: chosen {'r': 8, 'kappa': 5.0, 'lr_v': 1.0, 'l2_v': 0.0, 'init': 0.3} (tuning live log-loss 1.3432; base on tuning drafts 1.4337, A 1.3135)  [135s]
+C: chosen {'r': 8, 'kappa': 5.0, 'lr_v': 1.0, 'l2_v': 0.0, 'init': 0.3} (tuning live log-loss 1.2760; base on tuning drafts 1.4337, A 1.3135)  [307s]
+
+| Metric (test drafts) | Human | Base | A | C-only-synergy | C |
+|---|---|---|---|---|---|
+| Live agreement, all picks |  | 50.2% | 55.5% | 53.0% [53.0-53.1] | 56.1% [55.3-56.7] |
+|   picks 1-3 |  | 36.4% | 49.2% | 41.5% [40.7-42.1] | 48.1% [47.5-49.2] |
+|   picks 4-8 |  | 39.8% | 46.7% | 43.0% [42.6-43.6] | 46.0% [45.5-47.1] |
+|   picks 9-15 |  | 63.5% | 64.5% | 65.1% [64.5-65.7] | 66.8% [65.5-67.5] |
+| Live log-loss |  | 1.416 | 1.242 | 1.254 [1.247-1.258] | 1.171 [1.165-1.177] |
+| Frozen agreement |  | 50.2% | 54.6% | 53.4% [53.1-53.7] | 55.2% [54.9-55.5] |
+| Rare rate picks 1-3 | 23.2% | 10.3% | 22.1% | 14.6% [14.3-15.1] | 22.8% [22.8-22.8] |
+| Rare rate picks 4-8 | 21.1% | 9.4% | 24.8% | 16.4% [15.4-17.0] | 21.9% [20.8-23.0] |
+| Rare rate picks 9-15 | 27.0% | 35.2% | 49.7% | 38.2% [37.7-39.0] | 37.9% [37.7-38.4] |
+| Rare rate all | 23.1% | 15.2% | 29.1% | 20.3% [19.8-20.7] | 25.6% [25.1-26.0] |
+| Rarely-seen agreement |  | 52.2% | 47.8% | 33.3% [30.4-39.1] | 34.8% [34.8-34.8] |
+(C columns: mean over seeds 0,1,2 [min-max])
+
+Nearest cards by cosine of v (C, seed 0; 293 cards seen in >=5 drafts; |v| median 1.74):
+  Wild Mongrel [G]: Basking Rootwalla [G] 0.93, Slippery Karst [G] 0.93, Second Thoughts [W] 0.92, Werebear [G] 0.89, Breakthrough [U] 0.89, Possessed Centaur [G] 0.88
+  Cephalid Looter [U]: Aether Burst [U] 0.96, Pulsating Illusion [U] 0.93, Cephalid Broker [U] 0.92, Nantuko Shade [B] 0.91, Wonder [U] 0.90, Chromatic Sphere [] 0.89
+  Werebear [G]: Second Thoughts [W] 0.97, Tranquil Thicket [] 0.96, Slippery Karst [G] 0.94, Nantuko Monastery [] 0.90, Wild Mongrel [G] 0.89, Basking Rootwalla [G] 0.84
+  Squirrel Nest [G]: Nantuko Monastery [] 0.86, Mystic Crusader [W] 0.84, Mystic Zealot [W] 0.80, Nut Collector [G] 0.77, Hallowed Healer [W] 0.75, Chastise [W] 0.73
+  Battle Screech [W]: Chastise [W] 0.89, Pianna, Nomad Captain [W] 0.88, Mirari's Wake [GW] 0.88, Lieutenant Kirtar [W] 0.85, Glory [W] 0.84, Patrol Hound [W] 0.82
+mean cosine: pairs sharing a colour 0.241 (n=8480), no shared colour -0.076 (n=27566)
+total time 309s
